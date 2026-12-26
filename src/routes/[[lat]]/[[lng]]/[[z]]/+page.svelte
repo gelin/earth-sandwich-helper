@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { replaceState } from '$app/navigation';
 	import MapView from '$lib/MapView.svelte';
+	import { normalizeLongitude } from '$lib/longitude';
 
 	let { data } = $props();
 
@@ -14,17 +15,13 @@
 		zoom = data.zoom;
 	});
 
-	function normalizeLongitude(longitude: number) {
-		return ((longitude + 180) % 360 + 360) % 360 - 180;
-	}
-
 	let antipodeLat = $derived(-userLat);
 	let antipodeLng = $derived(normalizeLongitude(userLng + 180));
 
 	let urlTimer: ReturnType<typeof setTimeout> | undefined;
 
 	function updateUrl() {
-		const path = `/${userLat.toFixed(4)}/${userLng.toFixed(4)}/${zoom}`;
+		const path = `/${userLat.toFixed(4)}/${userLng.toFixed(4)}/${zoom.toFixed(4)}`;
 		replaceState(path, {userLat, userLng, zoom});
 	}
 

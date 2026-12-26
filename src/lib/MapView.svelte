@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import type { Map as MapLibreMap } from 'maplibre-gl';
+	import { Map as MapLibreMap, NavigationControl } from 'maplibre-gl';
+	import { normalizeLongitude } from '$lib/longitude';
 
 	let {
 		lat = 0,
@@ -20,10 +21,6 @@
 	let map: MapLibreMap | undefined = $state(undefined);
 	let skipEvents = 0;
 
-	function normalizeLongitude(longitude: number) {
-		return ((longitude + 180) % 360 + 360) % 360 - 180;
-	}
-
 	function emitPosition() {
 		if (!map || skipEvents > 0) return;
 		const center = map.getCenter();
@@ -38,40 +35,35 @@
 	}
 
 	onMount(() => {
-		let active = true;
-
-		void import('maplibre-gl').then(({ Map, NavigationControl }) => {
-			if (!active) return;
-
-			map = new Map({
-				container: mapContainer,
-				style: {
-					version: 8,
-					sources: {
-						openstreetmap: {
-							type: 'raster',
-							tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],
-							tileSize: 256,
-							attribution:
-								'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-						}
-					},
-					layers: [{ id: 'openstreetmap', type: 'raster', source: 'openstreetmap' }]
+		map = new MapLibreMap({
+			container: mapContainer,
+			style: {
+				version: 8,
+				sources: {
+					openstreetmap: {
+						type: 'raster',
+						tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],
+						tileSize: 256,
+						attribution:
+							'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+					}
 				},
-				center: [normalizeLongitude(lng), lat],
-				zoom,
-				maxPitch: 0
-			});
+				layers: [{ id: 'openstreetmap', type: 'raster', source: 'openstreetmap' }]
+			},
+			center: [normalizeLongitude(lng), lat],
+			zoom,
+			maxPitch: 0
+		});
 
-			map.setProjection({ type: 'globe' });
-			map.addControl(new NavigationControl({ showCompass: false }), 'top-right');
-			map.dragRotate.disable();
-			map.touchZoomRotate.disableRotation();
-			map.on('move', emitPosition);
+		map.on('load', () => {
+			map?.setProjection({ type: 'globe' });
+			map?.addControl(new NavigationControl({ showCompass: false }), 'top-right');
+			map?.dragRotate.disable();
+			map?.touchZoomRotate.disableRotation();
+			map?.on('move', emitPosition);
 		});
 
 		return () => {
-			active = false;
 			map?.remove();
 			map = undefined;
 		};
@@ -87,7 +79,7 @@
 			if (
 				Math.abs(currentCenter.lat - _lat) > 0.0001 ||
 				Math.abs(normalizeLongitude(currentCenter.lng) - _lng) > 0.0001 ||
-				currentZoom !== _zoom
+				Math.abs(currentZoom - _zoom) > 0.0001
 			) {
 				skipEvents++;
 				map.jumpTo({ center: [normalizeLongitude(_lng), _lat], zoom: _zoom });
@@ -124,6 +116,7 @@
 		display: flex;
 		min-height: 0;
 		position: relative;
+		background-color: black;
 	}
 
 	.map-label {
