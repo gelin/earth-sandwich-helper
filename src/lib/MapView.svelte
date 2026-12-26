@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import 'svelte-maplibre-gl/vite';
 	import { Map as MapLibreMap, NavigationControl } from 'maplibre-gl';
 	import { normalizeLongitude } from '$lib/longitude';
 
