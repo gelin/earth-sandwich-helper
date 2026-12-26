@@ -1,7 +1,7 @@
 <script lang="ts">
-	import { replaceState } from '$app/navigation';
-	import MapView from '$lib/MapView.svelte';
-	import { normalizeLongitude } from '$lib/longitude';
+	import { goto } from '$app/navigation';
+	import MapView from '#lib/MapView.svelte';
+	import { normalizeLongitude } from '#lib/longitude';
 
 	let { data } = $props();
 
@@ -22,7 +22,7 @@
 
 	function updateUrl() {
 		const path = `/${userLat.toFixed(4)}/${userLng.toFixed(4)}/${zoom.toFixed(4)}`;
-		replaceState(path, {userLat, userLng, zoom});
+		goto(path, { state: {userLat, userLng, zoom}, shallow: true, replace: true });
 	}
 
 	function swapLocations() {

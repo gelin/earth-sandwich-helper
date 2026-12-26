@@ -2,7 +2,7 @@
 	import { onMount } from 'svelte';
 	import 'svelte-maplibre-gl/vite';
 	import { Map as MapLibreMap, NavigationControl } from 'maplibre-gl';
-	import { normalizeLongitude } from '$lib/longitude';
+	import { normalizeLongitude } from '#lib/longitude';
 
 	let {
 		lat = 0,
