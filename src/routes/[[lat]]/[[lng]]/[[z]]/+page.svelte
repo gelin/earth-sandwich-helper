@@ -14,8 +14,12 @@
 		zoom = data.zoom;
 	});
 
+	function normalizeLongitude(longitude: number) {
+		return ((longitude + 180) % 360 + 360) % 360 - 180;
+	}
+
 	let antipodeLat = $derived(-userLat);
-	let antipodeLng = $derived(userLng > 0 ? userLng - 180 : userLng + 180);
+	let antipodeLng = $derived(normalizeLongitude(userLng + 180));
 
 	let urlTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -54,7 +58,7 @@
 		}}/>
 		<MapView lat={antipodeLat} lng={antipodeLng} zoom={zoom} label="Antipode" onmove={(aLat, aLng, z) => {
 			userLat = -aLat;
-			userLng = aLng > 0 ? aLng - 180 : aLng + 180;
+			userLng = normalizeLongitude(aLng + 180);
 			zoom = z;
 		}} />
 	</div>

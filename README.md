@@ -11,11 +11,12 @@ Live Demo: [https://esh.gelin.me/](https://esh.gelin.me/)
 - **Location Swapping:** Quickly swap between your location and the antipode to see the world from the other side.
 - **Responsive Design:** Works on both desktop and mobile devices.
 - **URL Synchronization:** Coordinates and zoom levels are kept in the URL for easy sharing.
+- **Globe View:** The map renders as a globe at low zoom levels.
 
 ## Tech Stack
 
 - [Svelte 5](https://svelte.dev/)
-- [Leaflet](https://leafletjs.com/) for mapping
+- [MapLibre GL JS](https://maplibre.org/) for globe rendering and maps
 - [Vite](https://vitejs.dev/)
 - [TypeScript](https://www.typescriptlang.org/)
 

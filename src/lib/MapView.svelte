@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { onMount, onDestroy } from 'svelte';
-	import type { Map as LeafletMap } from 'leaflet';
+	import { onMount } from 'svelte';
+	import type { Map as MapLibreMap } from 'maplibre-gl';
 
 	let {
 		lat = 0,
@@ -17,33 +17,64 @@
 	} = $props();
 
 	let mapContainer: HTMLDivElement;
-	let map: LeafletMap | undefined = $state(undefined);
+	let map: MapLibreMap | undefined = $state(undefined);
 	let skipEvents = 0;
+
+	function normalizeLongitude(longitude: number) {
+		return ((longitude + 180) % 360 + 360) % 360 - 180;
+	}
 
 	function emitPosition() {
 		if (!map || skipEvents > 0) return;
 		const center = map.getCenter();
 		const z = map.getZoom();
 		if (onmove) {
-			onmove(center.lat, center.lng, z);
+			onmove(center.lat, normalizeLongitude(center.lng), z);
 		} else {
 			lat = center.lat;
-			lng = center.lng;
+			lng = normalizeLongitude(center.lng);
 			zoom = z;
 		}
 	}
 
-	onMount(async () => {
-		const L = await import('leaflet');
+	onMount(() => {
+		let active = true;
 
-		map = L.map(mapContainer).setView([lat, lng], zoom);
+		void import('maplibre-gl').then(({ Map, NavigationControl }) => {
+			if (!active) return;
 
-		L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-			attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-		}).addTo(map);
+			map = new Map({
+				container: mapContainer,
+				style: {
+					version: 8,
+					sources: {
+						openstreetmap: {
+							type: 'raster',
+							tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],
+							tileSize: 256,
+							attribution:
+								'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+						}
+					},
+					layers: [{ id: 'openstreetmap', type: 'raster', source: 'openstreetmap' }]
+				},
+				center: [normalizeLongitude(lng), lat],
+				zoom,
+				maxPitch: 0
+			});
 
-		map.on('move', emitPosition);
-		map.on('zoomend', emitPosition);
+			map.setProjection({ type: 'globe' });
+			map.addControl(new NavigationControl({ showCompass: false }), 'top-right');
+			map.dragRotate.disable();
+			map.touchZoomRotate.disableRotation();
+			map.on('move', emitPosition);
+		});
+
+		return () => {
+			active = false;
+			map?.remove();
+			map = undefined;
+		};
 	});
 
 	$effect(() => {
@@ -55,20 +86,16 @@
 			const currentZoom = map.getZoom();
 			if (
 				Math.abs(currentCenter.lat - _lat) > 0.0001 ||
-				Math.abs(currentCenter.lng - _lng) > 0.0001 ||
+				Math.abs(normalizeLongitude(currentCenter.lng) - _lng) > 0.0001 ||
 				currentZoom !== _zoom
 			) {
 				skipEvents++;
-				// console.log('setting view', label, _lat, _lng, _zoom);
-				map.setView([_lat, _lng], _zoom, { animate: false });
+				map.jumpTo({ center: [normalizeLongitude(_lng), _lat], zoom: _zoom });
 				skipEvents--;
 			}
 		}
 	});
 
-	onDestroy(() => {
-		map?.remove();
-	});
 </script>
 
 <div class="map-wrapper">

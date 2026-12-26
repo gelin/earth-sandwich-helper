@@ -5,7 +5,7 @@ export const ssr = false;
 export const load: PageLoad = async ({ params }) => {
 	const pLat = params.lat ? parseFloat(params.lat) : NaN;
 	const pLng = params.lng ? parseFloat(params.lng) : NaN;
-	const pZ = params.z ? parseInt(params.z, 10) : NaN;
+	const pZ = params.z ? parseFloat(params.z) : NaN;
 
 	if (!isNaN(pLat) && !isNaN(pLng)) {
 		return {
