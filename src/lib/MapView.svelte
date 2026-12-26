@@ -1,6 +1,8 @@
 <script lang="ts">
-	import { onMount, onDestroy } from 'svelte';
-	import type { Map as LeafletMap } from 'leaflet';
+	import { onMount } from 'svelte';
+	import 'svelte-maplibre-gl/vite';
+	import { Map as MapLibreMap, NavigationControl } from 'maplibre-gl';
+	import { normalizeLongitude } from '#lib/longitude';
 
 	let {
 		lat = 0,
@@ -17,7 +19,7 @@
 	} = $props();
 
 	let mapContainer: HTMLDivElement;
-	let map: LeafletMap | undefined = $state(undefined);
+	let map: MapLibreMap | undefined = $state(undefined);
 	let skipEvents = 0;
 
 	function emitPosition() {
@@ -25,25 +27,42 @@
 		const center = map.getCenter();
 		const z = map.getZoom();
 		if (onmove) {
-			onmove(center.lat, center.lng, z);
+			onmove(center.lat, normalizeLongitude(center.lng), z);
 		} else {
 			lat = center.lat;
-			lng = center.lng;
+			lng = normalizeLongitude(center.lng);
 			zoom = z;
 		}
 	}
 
-	onMount(async () => {
-		const L = await import('leaflet');
+	onMount(() => {
+		map = new MapLibreMap({
+			container: mapContainer,
+			style: 'https://tiles.openfreemap.org/styles/liberty',
+			center: [normalizeLongitude(lng), lat],
+			zoom,
+			maxPitch: 0,
+			transformStyle: (previousStyle, nextStyle) => ({
+				...nextStyle,
+				projection: { type: 'globe' },
+				sky: {
+					'atmosphere-blend': ['interpolate', ['linear'], ['zoom'], 0, 1, 5, 1, 7, 0]
+				}
+			})
+		});
 
-		map = L.map(mapContainer).setView([lat, lng], zoom);
+		map.on('load', () => {
+			map?.setProjection({ type: 'globe' });
+			map?.addControl(new NavigationControl({ showCompass: false }), 'top-right');
+			map?.dragRotate.disable();
+			map?.touchZoomRotate.disableRotation();
+			map?.on('move', emitPosition);
+		});
 
-		L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-			attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-		}).addTo(map);
-
-		map.on('move', emitPosition);
-		map.on('zoomend', emitPosition);
+		return () => {
+			map?.remove();
+			map = undefined;
+		};
 	});
 
 	$effect(() => {
@@ -55,20 +74,16 @@
 			const currentZoom = map.getZoom();
 			if (
 				Math.abs(currentCenter.lat - _lat) > 0.0001 ||
-				Math.abs(currentCenter.lng - _lng) > 0.0001 ||
-				currentZoom !== _zoom
+				Math.abs(normalizeLongitude(currentCenter.lng) - _lng) > 0.0001 ||
+				Math.abs(currentZoom - _zoom) > 0.0001
 			) {
 				skipEvents++;
-				// console.log('setting view', label, _lat, _lng, _zoom);
-				map.setView([_lat, _lng], _zoom, { animate: false });
+				map.jumpTo({ center: [normalizeLongitude(_lng), _lat], zoom: _zoom });
 				skipEvents--;
 			}
 		}
 	});
 
-	onDestroy(() => {
-		map?.remove();
-	});
 </script>
 
 <div class="map-wrapper">
@@ -97,6 +112,7 @@
 		display: flex;
 		min-height: 0;
 		position: relative;
+		background-color: black;
 	}
 
 	.map-label {
