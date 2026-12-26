@@ -38,22 +38,17 @@
 	onMount(() => {
 		map = new MapLibreMap({
 			container: mapContainer,
-			style: {
-				version: 8,
-				sources: {
-					openstreetmap: {
-						type: 'raster',
-						tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],
-						tileSize: 256,
-						attribution:
-							'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-					}
-				},
-				layers: [{ id: 'openstreetmap', type: 'raster', source: 'openstreetmap' }]
-			},
+			style: 'https://tiles.openfreemap.org/styles/liberty',
 			center: [normalizeLongitude(lng), lat],
 			zoom,
-			maxPitch: 0
+			maxPitch: 0,
+			transformStyle: (previousStyle, nextStyle) => ({
+				...nextStyle,
+				projection: { type: 'globe' },
+				sky: {
+					'atmosphere-blend': ['interpolate', ['linear'], ['zoom'], 0, 1, 5, 1, 7, 0]
+				}
+			})
 		});
 
 		map.on('load', () => {
